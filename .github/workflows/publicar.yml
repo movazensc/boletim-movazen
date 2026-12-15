@@ -1,0 +1,41 @@
+name: Publicar boletim
+
+on:
+  schedule:
+    - cron: "7 14 * * 1"   # segunda, 11h07 em Brasília
+    - cron: "7 18 * * 1"   # segunda, 15h07 em Brasília (depois da rodada de segurança das 13h)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar bibliotecas do Google
+        run: pip install google-api-python-client google-auth
+      - name: Baixar a edição mais recente da pasta _publicar
+        env:
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+          PASTA_PUBLICAR: 1ZURzROn6NmNAPHEkNHutMyJzYYMS6ijy
+        run: python scripts/baixar_drive.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
